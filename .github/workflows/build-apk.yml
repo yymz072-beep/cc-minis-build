@@ -135,6 +135,9 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # checkout 出来的目录是 fork 的仓库（yymz072-beep/OpenMinis），gh 默认
+          # 会照它推断目标，那里只有读权限 —— 必须显式指向本仓库。
+          GH_REPO: yymz072-beep/cc-minis-build
         run: |
           set -euo pipefail
           APK=$(ls src/android/app/build/outputs/apk/github/release/*.apk | head -1)
