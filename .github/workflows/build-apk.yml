@@ -142,16 +142,9 @@ jobs:
           NAME="cc-minis-1.16.apk"
           cp "$APK" "$NAME"
           echo "asset: $NAME ($(du -h "$NAME" | cut -f1))"
-
-          # 没有就建，有就复用（下面 --clobber 覆盖旧 asset）
+          NOTES="基于 OpenMinis v1.16 合并 cc-haha 内核、MCP 设备工具、思考翻译与长按选择。包名 com.cc.minis，固定签名密钥，以后可直接覆盖更新。"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --title "cc Minis 1.16 · cc-haha 内核" \
-              --notes "基于 OpenMinis v1.16（91901db）合并 cc-haha 内核、MCP 设备工具、思考翻译与长按选择。
-包名 com.cc.minis · 固定签名密钥（以后可直接覆盖更新）。" \
-              --latest
+            gh release create "$TAG" --title "cc Minis 1.16 · cc-haha 内核" --notes "$NOTES" --latest
           fi
           gh release upload "$TAG" "$NAME" --clobber
-
-          URL=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name=="'"$NAME"'") | .url')
-          echo "release asset: $URL"
+          gh release view "$TAG" --json url --jq .url
