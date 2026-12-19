@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Free disk space
@@ -128,3 +128,30 @@ jobs:
           path: src/android/app/build/outputs/apk/github/release/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # [T-release-direct] 直接在这里上传到 Release —— 从 runner 上把 APK 传成
+      # release asset，任何人（包括手机浏览器）点链接就能下，不需要登录。
+      # 之前是下载到手机再想法上传，既慢又没用。
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK=$(ls src/android/app/build/outputs/apk/github/release/*.apk | head -1)
+          TAG="cc-minis-1.16"
+          NAME="cc-minis-1.16.apk"
+          cp "$APK" "$NAME"
+          echo "asset: $NAME ($(du -h "$NAME" | cut -f1))"
+
+          # 没有就建，有就复用（下面 --clobber 覆盖旧 asset）
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "cc Minis 1.16 · cc-haha 内核" \
+              --notes "基于 OpenMinis v1.16（91901db）合并 cc-haha 内核、MCP 设备工具、思考翻译与长按选择。
+包名 com.cc.minis · 固定签名密钥（以后可直接覆盖更新）。" \
+              --latest
+          fi
+          gh release upload "$TAG" "$NAME" --clobber
+
+          URL=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.name=="'"$NAME"'") | .url')
+          echo "release asset: $URL"
